@@ -1,7 +1,8 @@
 {
   "expo": {
-    "name": "LoveJournal",
-    "slug": "LoveJournal",
+    "name": "Love Journal",
+    "slug": "love-journal",
+    "scheme": "lovejournal",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFF5F8",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -19,7 +20,17 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Love Journal — Nhật Ký Đôi Mình",
+      "shortName": "LoveJournal",
+      "themeColor": "#F472B6",
+      "backgroundColor": "#FFF5F8"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ]
   }
 }
