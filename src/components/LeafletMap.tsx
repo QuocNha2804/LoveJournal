@@ -18,6 +18,7 @@ interface LeafletMapProps {
   height?: number;
   selectedLat?: number;
   selectedLng?: number;
+  focusNonce?: number;
   places?: PlaceItem[];
   onPickLocation?: (lat: number, lng: number) => void;
   onSelectPlace?: (placeId: string) => void;
@@ -235,13 +236,18 @@ function buildMapHtml(params: {
       };
     }
 
+    window.__setCenter = function(lat, lng) {
+      if (typeof lat !== 'number' || typeof lng !== 'number') return;
+      if (pickerMarker) pickerMarker.setLatLng([lat, lng]);
+      map.flyTo([lat, lng], 16, { duration: 0.8 });
+    };
+
     window.addEventListener('message', function(ev) {
       try {
         var d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         if (!d) return;
         if (d.type === 'setCenter' && typeof d.lat === 'number' && typeof d.lng === 'number') {
-          if (pickerMarker) pickerMarker.setLatLng([d.lat, d.lng]);
-          map.setView([d.lat, d.lng], 16);
+          window.__setCenter(d.lat, d.lng);
         } else if (d.type === 'setUserLocation' && typeof d.lat === 'number' && typeof d.lng === 'number') {
           window.__setUserLocation(d.lat, d.lng);
         }
@@ -261,6 +267,7 @@ export function LeafletMap({
   height = 280,
   selectedLat,
   selectedLng,
+  focusNonce = 0,
   places = [],
   onPickLocation,
   onSelectPlace,
@@ -283,9 +290,23 @@ export function LeafletMap({
             .filter((p) => typeof p.lat === 'number' && typeof p.lng === 'number')
             .map((p) => `${p.id}:${p.lat}:${p.lng}:${p.isFavorite}:${p.name}`)
             .join('|')
-        : `${Math.round(initialLat * 1000)}:${Math.round(initialLng * 1000)}`,
-    [mode, places, initialLat, initialLng]
+        : 'picker',
+    [mode, places]
   );
+
+  useEffect(() => {
+    if (!focusNonce || typeof selectedLat !== 'number' || typeof selectedLng !== 'number') return;
+    if (Platform.OS === 'web') {
+      iframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ type: 'setCenter', lat: selectedLat, lng: selectedLng }),
+        '*'
+      );
+    } else {
+      webViewRef.current?.injectJavaScript(
+        `window.__setCenter && window.__setCenter(${selectedLat}, ${selectedLng}); true;`
+      );
+    }
+  }, [focusNonce, selectedLat, selectedLng]);
 
   const html = useMemo(() => {
     const mapped = places

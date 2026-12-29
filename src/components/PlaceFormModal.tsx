@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -88,7 +88,10 @@ function PlaceFormModalInner({
   const [isWishlist, setIsWishlist] = useState(editingPlace?.isWishlist ?? defaultWishlist);
   const [searchResults, setSearchResults] = useState<GeocodeResult[]>([]);
   const [searchingAddr, setSearchingAddr] = useState(false);
+  const [searchMessage, setSearchMessage] = useState('');
+  const [focusNonce, setFocusNonce] = useState(0);
   const [error, setError] = useState('');
+  const skipNextAutoSearchRef = useRef(false);
 
   const builtinCategories = [
     { key: 'food', label: t.places.categories.food, icon: 'restaurant-outline' as const },
@@ -97,19 +100,60 @@ function PlaceFormModalInner({
     { key: 'other', label: t.places.categories.other, icon: 'pricetag-outline' as const },
   ];
 
+  useEffect(() => {
+    if (skipNextAutoSearchRef.current) {
+      skipNextAutoSearchRef.current = false;
+      return;
+    }
+    const q = address.trim();
+    if (q.length < 3) {
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSearchingAddr(true);
+      setSearchMessage('');
+      const res = await searchAddressNominatim(q);
+      if (cancelled) return;
+      setSearchResults(res);
+      if (res.length === 0) {
+        setSearchMessage('Không tìm thấy địa chỉ phù hợp');
+      }
+      setSearchingAddr(false);
+    }, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [address]);
+
   const handleSearchAddress = async () => {
-    if (address.trim().length < 2) return;
+    const q = address.trim();
+    if (q.length < 2) return;
     setSearchingAddr(true);
-    const res = await searchAddressNominatim(address);
+    setSearchMessage('');
+    const res = await searchAddressNominatim(q);
     setSearchResults(res);
     setSearchingAddr(false);
+    if (res.length === 0) {
+      setSearchMessage('Không tìm thấy địa chỉ phù hợp');
+      return;
+    }
+    const top = res[0];
+    setLat(top.lat);
+    setLng(top.lng);
+    setFocusNonce((n) => n + 1);
   };
 
   const handlePickFromMap = async (nextLat: number, nextLng: number) => {
     setLat(nextLat);
     setLng(nextLng);
+    setSearchMessage('');
     const rev = await reverseGeocodeNominatim(nextLat, nextLng);
-    if (rev) setAddress(rev);
+    if (rev) {
+      skipNextAutoSearchRef.current = true;
+      setAddress(rev);
+    }
   };
 
   const handleAddCustomCategory = () => {
@@ -260,8 +304,15 @@ function PlaceFormModalInner({
               <View style={styles.inlineRow}>
                 <TextInput
                   value={address}
-                  onChangeText={setAddress}
-                  onSubmitEditing={handleSearchAddress}
+                  onChangeText={(text) => {
+                    setAddress(text);
+                    if (text.trim().length < 3) {
+                      setSearchResults([]);
+                      setSearchMessage('');
+                    }
+                  }}
+                  onSubmitEditing={() => void handleSearchAddress()}
+                  returnKeyType="search"
                   placeholder={t.places.addressPlaceholder}
                   placeholderTextColor={colors.textMuted}
                   style={[
@@ -277,7 +328,8 @@ function PlaceFormModalInner({
                   ]}
                 />
                 <Pressable
-                  onPress={handleSearchAddress}
+                  onPress={() => void handleSearchAddress()}
+                  accessibilityLabel={t.places.searchAddress}
                   style={[styles.iconBtn, { backgroundColor: colors.primary, borderRadius: radii.md }]}
                 >
                   {searchingAddr ? (
@@ -287,16 +339,24 @@ function PlaceFormModalInner({
                   )}
                 </Pressable>
               </View>
+              {searchMessage ? (
+                <Text style={[styles.hint, { color: colors.textMuted, fontFamily: fonts.medium, marginTop: 6, marginBottom: 0 }]}>
+                  {searchMessage}
+                </Text>
+              ) : null}
               {searchResults.length > 0 ? (
                 <View style={[styles.resultsBox, { backgroundColor: colors.cardSoft, borderColor: colors.border, borderRadius: radii.md }]}>
                   {searchResults.map((r, i) => (
                     <Pressable
                       key={`${r.lat}_${r.lng}_${i}`}
                       onPress={() => {
+                        skipNextAutoSearchRef.current = true;
                         setAddress(r.displayName);
                         setLat(r.lat);
                         setLng(r.lng);
+                        setFocusNonce((n) => n + 1);
                         setSearchResults([]);
+                        setSearchMessage('');
                       }}
                       style={[
                         styles.resultItem,
@@ -326,6 +386,7 @@ function PlaceFormModalInner({
                   height={220}
                   selectedLat={lat}
                   selectedLng={lng}
+                  focusNonce={focusNonce}
                   onPickLocation={handlePickFromMap}
                 />
               </View>
