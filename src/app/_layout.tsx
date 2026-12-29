@@ -11,6 +11,7 @@ import {
   Quicksand_600SemiBold,
   Quicksand_700Bold,
 } from '@expo-google-fonts/quicksand';
+import { AuthProvider } from '@/store/AuthContext';
 import { JournalProvider, useJournal } from '@/store/JournalContext';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 import { I18nProvider } from '@/i18n/I18nContext';
@@ -24,7 +25,8 @@ function RootNavigator() {
   useEffect(() => {
     if (!isLoaded) return;
     const inOnboarding = segments[0] === 'onboarding';
-    if (!profile.onboarded && !inOnboarding) {
+    const inCoupleSync = segments[0] === 'couple-sync';
+    if (!profile.onboarded && !inOnboarding && !inCoupleSync) {
       router.replace('/onboarding');
     } else if (profile.onboarded && inOnboarding) {
       router.replace('/(tabs)');
@@ -51,6 +53,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="search" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="couple-sync" options={{ presentation: 'modal' }} />
       </Stack>
     </>
   );
@@ -75,13 +78,15 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <JournalProvider>
-        <ThemeProvider>
-          <I18nProvider>
-            <RootNavigator />
-          </I18nProvider>
-        </ThemeProvider>
-      </JournalProvider>
+      <AuthProvider>
+        <JournalProvider>
+          <ThemeProvider>
+            <I18nProvider>
+              <RootNavigator />
+            </I18nProvider>
+          </ThemeProvider>
+        </JournalProvider>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

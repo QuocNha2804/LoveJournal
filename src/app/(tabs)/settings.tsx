@@ -11,9 +11,11 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/theme/ThemeContext';
 import { useI18n } from '@/i18n/I18nContext';
+import { useAuth } from '@/store/AuthContext';
 import { useJournal } from '@/store/JournalContext';
 import {
   exportJournalCsv,
@@ -154,6 +156,8 @@ export default function SettingsScreen() {
   } = useJournal();
   const { colors, fonts, isDark, radii, toggleTheme } = useTheme();
   const { lang, setLang, t } = useI18n();
+  const { coupleId, inviteCode, members, syncStatus } = useAuth();
+  const router = useRouter();
 
   const [feedback, setFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -249,6 +253,50 @@ export default function SettingsScreen() {
               </Text>
             </View>
           ) : null}
+
+          <Card style={styles.card}>
+            <View style={styles.rowBetween}>
+              <Text style={[styles.sectionTitle, { color: colors.text, fontFamily: fonts.bold }]}>
+                ☁️ {t.cloud.cardTitle}
+              </Text>
+              <Text
+                style={[
+                  styles.cloudBadgeText,
+                  {
+                    color:
+                      syncStatus === 'synced'
+                        ? colors.success
+                        : syncStatus === 'syncing'
+                        ? colors.primaryDark
+                        : syncStatus === 'error'
+                        ? colors.danger
+                        : colors.textMuted,
+                    fontFamily: fonts.bold,
+                  },
+                ]}
+              >
+                {syncStatus === 'synced'
+                  ? t.cloud.statusSynced
+                  : syncStatus === 'syncing'
+                  ? t.cloud.statusSyncing
+                  : syncStatus === 'error'
+                  ? t.cloud.statusError
+                  : t.cloud.statusOffline}
+              </Text>
+            </View>
+            <Text style={[styles.rowSub, { color: colors.textSecondary, fontFamily: fonts.medium }]}>
+              {coupleId && inviteCode
+                ? `${members.length >= 2 ? t.cloud.pairedComplete : t.cloud.waitingPartner} · ${t.cloud.inviteCodeLabel}: ${inviteCode}`
+                : t.cloud.subtitle}
+            </Text>
+            <Button
+              title={t.cloud.openButton}
+              icon="cloud-outline"
+              variant={coupleId ? 'secondary' : 'primary'}
+              onPress={() => router.push('/couple-sync')}
+              fullWidth
+            />
+          </Card>
 
           <ProfileEditorCard
             key={profileKey}
@@ -468,6 +516,7 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   rowTitle: { fontSize: 14 },
   rowSub: { fontSize: 12, lineHeight: 18 },
+  cloudBadgeText: { fontSize: 11 },
   divider: { height: 1 },
   langBtns: { flexDirection: 'row', gap: 6 },
   langBtn: {
