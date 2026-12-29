@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Love Journal",
+    "name": "LoveJournal",
     "slug": "love-journal",
     "scheme": "lovejournal",
     "version": "1.0.0",
@@ -23,7 +23,7 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/favicon.png",
-      "name": "Love Journal — Nhật Ký Đôi Mình",
+      "name": "LoveJournal",
       "shortName": "LoveJournal",
       "themeColor": "#F472B6",
       "backgroundColor": "#FFF5F8"
