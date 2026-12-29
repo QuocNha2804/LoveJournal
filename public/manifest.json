@@ -1,0 +1,26 @@
+{
+  "name": "Nhật Ký Đôi Mình — Love Journal",
+  "short_name": "Nhật Ký Đôi",
+  "description": "Lưu giữ món ăn, địa điểm hẹn hò và những kỷ niệm ngọt ngào cho các cặp đôi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF5F8",
+  "theme_color": "#F472B6",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
