@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useTheme } from '@/theme/ThemeContext';
 import { useI18n } from '@/i18n/I18nContext';
+import { useAuth } from '@/store/AuthContext';
 import { useJournal } from '@/store/JournalContext';
 import { calculateLoveDuration, formatDateVN } from '@/utils/dateLove';
 import { getSoftShadow } from '@/theme/tokens';
@@ -43,8 +45,10 @@ function AvatarCircle({
 
 export function CoupleHeader({ onEditPress }: { onEditPress?: () => void }) {
   const { profile } = useJournal();
+  const { syncStatus, coupleId } = useAuth();
   const { colors, fonts, isDark, radii } = useTheme();
   const { t } = useI18n();
+  const router = useRouter();
 
   const [now, setNow] = useState(() => new Date());
   const [pulse] = useState(() => new Animated.Value(1));
@@ -111,23 +115,58 @@ export function CoupleHeader({ onEditPress }: { onEditPress?: () => void }) {
             {t.appName}
           </Text>
         </View>
-        {onEditPress ? (
+        <View style={styles.topActions}>
           <Pressable
-            onPress={onEditPress}
-            accessibilityLabel={t.home.editProfile}
-            hitSlop={8}
+            onPress={() => router.push('/couple-sync')}
+            accessibilityLabel={t.cloud.title}
+            hitSlop={6}
             style={({ pressed }) => [
               styles.editCircle,
               {
-                backgroundColor: colors.bgSecondary,
-                borderColor: colors.border,
+                backgroundColor: coupleId ? colors.successSoft : colors.bgSecondary,
+                borderColor: coupleId ? colors.success : colors.border,
                 opacity: pressed ? 0.72 : 1,
               },
             ]}
           >
-            <Ionicons name="create-outline" size={17} color={colors.primaryDark} />
+            <Ionicons
+              name={
+                syncStatus === 'synced'
+                  ? 'cloud-done-outline'
+                  : syncStatus === 'syncing'
+                  ? 'cloud-upload-outline'
+                  : syncStatus === 'error'
+                  ? 'cloud-offline-outline'
+                  : 'cloud-outline'
+              }
+              size={17}
+              color={
+                syncStatus === 'synced'
+                  ? colors.success
+                  : syncStatus === 'error'
+                  ? colors.danger
+                  : colors.primaryDark
+              }
+            />
           </Pressable>
-        ) : null}
+          {onEditPress ? (
+            <Pressable
+              onPress={onEditPress}
+              accessibilityLabel={t.home.editProfile}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.editCircle,
+                {
+                  backgroundColor: colors.bgSecondary,
+                  borderColor: colors.border,
+                  opacity: pressed ? 0.72 : 1,
+                },
+              ]}
+            >
+              <Ionicons name="create-outline" size={17} color={colors.primaryDark} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       <View style={styles.coupleRow}>
@@ -256,6 +295,11 @@ const styles = StyleSheet.create({
   eyebrowText: {
     fontSize: 12,
     letterSpacing: 0.6,
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   editCircle: {
     width: 36,
